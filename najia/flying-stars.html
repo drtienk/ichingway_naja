@@ -27,7 +27,7 @@
     .flying-grid .sitting { background: #e7edf8; }
     .flying-grid .facing { background: #f5e6c4; }
     .flying-palace { display: block; font-size: 13px; }
-    .flying-stars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 3px; }
+    .flying-stars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 3px; }
     .flying-stars b { display: block; font-size: clamp(21px, 5vw, 30px); line-height: 1.25; }
     .flying-stars small { display: block; font-size: 11px; }
   </style>
@@ -57,7 +57,7 @@
       <h3 class="flying-title" id="flyingTitle"></h3>
       <p class="flying-note" id="flyingDetails"></p>
       <table class="flying-grid" id="flyingGrid" aria-labelledby="flyingTitle flyingCaption">
-        <caption id="flyingCaption">上南下北 · 山星／向星／運星</caption>
+        <caption id="flyingCaption">上南下北 · 山星／向星</caption>
         <tbody id="flyingPalaces"></tbody>
       </table>
     </section>
@@ -114,7 +114,6 @@
               <div class="flying-stars">
                 <span><small>山星</small><b>${chart.mountain.stars[palace]}</b></span>
                 <span><small>向星</small><b>${chart.facingFlight.stars[palace]}</b></span>
-                <span><small>運星</small><b>${chart.periodStars[palace]}</b></span>
               </div>`;
           }
         }
