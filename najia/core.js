@@ -258,7 +258,73 @@
     };
   }
 
+  // 各宮依順時針排列地元、天元、人元，陰陽亦按此順序。
+  const MOUNTAIN_GROUPS = [
+    ['坎', ['壬', '子', '癸'], [true, false, false]],
+    ['艮', ['丑', '艮', '寅'], [false, true, true]],
+    ['震', ['甲', '卯', '乙'], [true, false, false]],
+    ['巽', ['辰', '巽', '巳'], [false, true, true]],
+    ['離', ['丙', '午', '丁'], [true, false, false]],
+    ['坤', ['未', '坤', '申'], [false, true, true]],
+    ['兌', ['庚', '酉', '辛'], [true, false, false]],
+    ['乾', ['戌', '乾', '亥'], [false, true, true]]
+  ];
+  const THREE_YUAN = ['地元龍', '天元龍', '人元龍'];
+  const MOUNTAINS = Object.freeze(MOUNTAIN_GROUPS.flatMap(([palace, names, yang], group) =>
+    names.map((name, yuan) => Object.freeze({
+      name, palace, yuan: THREE_YUAN[yuan], yang: yang[yuan],
+      degrees: (group * 45 + (yuan - 1) * 15 + 360) % 360
+    }))
+  ).sort((a, b) => a.degrees - b.degrees));
+  const FLYING_ORDER = ['中', '乾', '兌', '艮', '離', '坎', '坤', '震', '巽'];
+  const STAR_PALACES = ['坎', '坤', '震', '巽', '中', '乾', '兌', '艮', '離'];
+
+  function mountainAt(degrees) {
+    const angle = ((degrees % 360) + 360) % 360;
+    const mountain = MOUNTAINS[Math.floor((angle + 7.5) / 15) % 24];
+    const offset = (angle - mountain.degrees + 540) % 360 - 180;
+    const distance = Math.abs(offset);
+    const alignment = distance >= 7.5 - 1e-8 ? 'boundary' : distance > 4.5 + 1e-8 ? 'off-center' : 'standard';
+    return { mountain, alignment };
+  }
+
+  function flyingPeriod(year) {
+    const elapsedPeriods = Math.floor((year - 1864) / 20);
+    const firstYear = 1864 + elapsedPeriods * 20;
+    return { number: (elapsedPeriods % 9 + 9) % 9 + 1, firstYear, lastYear: firstYear + 19 };
+  }
+
+  function flyStars(center, direction) {
+    return Object.fromEntries(FLYING_ORDER.map((palace, index) =>
+      [palace, (center - 1 + direction * index + 9) % 9 + 1]
+    ));
+  }
+
+  function mountainFlight(mountain, periodStars) {
+    const center = periodStars[mountain.palace];
+    // 五黃無本宮三山，以原坐山或向首的陰陽定順逆。
+    const reference = center === 5 ? mountain : MOUNTAINS.find(entry =>
+      entry.palace === STAR_PALACES[center - 1] && entry.yuan === mountain.yuan
+    );
+    return { center, reference: reference.name, forward: reference.yang, stars: flyStars(center, reference.yang ? 1 : -1) };
+  }
+
+  function flyingStarChart(period, sittingName) {
+    const index = MOUNTAINS.findIndex(mountain => mountain.name === sittingName);
+    if (index < 0 || !Number.isInteger(period) || period < 1 || period > 9) {
+      throw new RangeError('請選擇二十四山坐向和一至九運');
+    }
+    const sitting = MOUNTAINS[index];
+    const facing = MOUNTAINS[(index + 12) % 24];
+    const periodStars = flyStars(period, 1);
+    return { sitting, facing, periodStars, mountain: mountainFlight(sitting, periodStars), facingFlight: mountainFlight(facing, periodStars) };
+  }
+
   return {
+    MOUNTAINS,
+    mountainAt,
+    flyingPeriod,
+    flyingStarChart,
     STEMS:STEMS,
     BRANCHES:BRANCHES,
     BRANCH_WX:BRANCH_WX,

@@ -86,3 +86,42 @@ assert.deepStrictEqual(noBirthTime.movingIndexes, []);
 assert.throws(function () { core.lifeHexagramFromLunar(1, 1, 24); });
 
 console.log('PASS：64 卦、384 種單爻變化、命卦月日八卦、時辰動爻、化爻六親、伏神、六獸、旬空與日干支檢查完成。');
+
+const genKun = core.flyingStarChart(9, '艮');
+assert.strictEqual(genKun.facing.name, '坤');
+assert.strictEqual(genKun.sitting.yuan, '天元龍');
+assert.deepStrictEqual([genKun.mountain.reference, genKun.mountain.forward], ['卯', false]);
+assert.deepStrictEqual([genKun.facingFlight.reference, genKun.facingFlight.forward], ['乾', true]);
+assert.deepStrictEqual(['巽', '離', '坤', '震', '中', '兌', '艮', '坎', '乾'].map(palace =>
+  [genKun.mountain.stars[palace], genKun.facingFlight.stars[palace], genKun.periodStars[palace]]
+), [[4, 5, 8], [8, 1, 4], [6, 3, 6], [5, 4, 7], [3, 6, 9], [1, 8, 2], [9, 9, 3], [7, 2, 5], [2, 7, 1]]);
+
+const fiveYellow = core.flyingStarChart(7, '乙');
+assert.deepStrictEqual(
+  [fiveYellow.mountain.center, fiveYellow.mountain.reference, fiveYellow.mountain.forward],
+  [5, '乙', false]
+);
+assert.strictEqual(core.flyingStarChart(9, '庚').facing.name, '甲');
+assert.strictEqual(core.flyingStarChart(9, '庚').sitting.yuan, '地元龍');
+assert.strictEqual(core.flyingStarChart(9, '申').sitting.yuan, '人元龍');
+assert.deepStrictEqual(core.flyingPeriod(2026), { number: 9, firstYear: 2024, lastYear: 2043 });
+assert.strictEqual(core.flyingPeriod(2044).number, 1);
+assert.strictEqual(core.mountainAt(225).mountain.name, '坤');
+assert.strictEqual(core.mountainAt(355.5).alignment, 'standard');
+assert.strictEqual(core.mountainAt(355).alignment, 'off-center');
+assert.strictEqual(core.mountainAt(-7.5).alignment, 'boundary');
+assert.strictEqual(core.mountainAt(360).mountain.name, '子');
+assert.throws(() => core.flyingStarChart(10, '艮'), RangeError);
+
+const nineStars = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+for (let period = 1; period <= 9; period++) {
+  for (const mountain of core.MOUNTAINS) {
+    const chart = core.flyingStarChart(period, mountain.name);
+    assert.strictEqual((chart.sitting.degrees + 180) % 360, chart.facing.degrees);
+    assert.strictEqual(chart.periodStars.中, period);
+    for (const stars of [chart.periodStars, chart.mountain.stars, chart.facingFlight.stars]) {
+      assert.deepStrictEqual(Object.values(stars).sort(), nineStars);
+    }
+  }
+}
+console.log('PASS：24 山 × 9 運、艮山坤向九宮、三元龍順逆、五黃入中及兼向界線檢查完成。');

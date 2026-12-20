@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="I-ChingWay 羅盤">
 <title>I-ChingWay 風水羅盤</title>
+<script src="core.js?v=20261220-1"></script>
 
 <!-- Leaflet 地圖 (免費，免金鑰) -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
@@ -107,6 +108,43 @@
   }
   #hint b { color: #ceb078; }
 
+  #openFlyingStars, #flyingStars button {
+    border: 1px solid #a48650; border-radius: 6px; font: inherit;
+    padding: 7px 12px; cursor: pointer;
+  }
+  #openFlyingStars { background: #ceb078; color: #1f2236; font-weight: 700; }
+  #flyingStars {
+    width: min(540px, calc(100% - 24px)); max-height: calc(100% - 24px);
+    padding: clamp(12px, 4vw, 24px); border: 1px solid #bca579;
+    border-radius: 12px; background: #fbf8f0; color: #1f2236;
+    box-shadow: 0 14px 50px #11132059;
+  }
+  #flyingStars::backdrop { background: #151829a6; }
+  .flying-heading, .flying-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .flying-heading { justify-content: space-between; }
+  .flying-heading h2 { margin: 0; font-size: 21px; }
+  .flying-controls { margin: 10px 0; }
+  #flyingStars button, #flyingStars select { background: #fffdf8; color: #1f2236; }
+  #flyingStars select {
+    font: inherit; border: 1px solid #a48650; border-radius: 6px; padding: 6px;
+  }
+  #flyingStars button:disabled { opacity: .55; cursor: default; }
+  .flying-note { margin: 8px 0; font-size: 13px; line-height: 1.45; }
+  #flyingTitle { margin: 10px 0 4px; font-size: 18px; }
+  #flyingMessage { color: #752f2b; }
+  #flyingGrid {
+    table-layout: fixed; border-collapse: collapse; width: 100%; text-align: center;
+    background: #fffdf9;
+  }
+  #flyingGrid caption { padding: 5px 0 7px; font-size: 13px; text-align: left; }
+  #flyingGrid td { width: 33.33%; border: 1px solid #cfc1a5; padding: 6px 2px; }
+  #flyingGrid .sitting { background: #e7edf8; }
+  #flyingGrid .facing { background: #f5e6c4; }
+  .flying-palace { display: block; font-size: 13px; }
+  .flying-stars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 3px; }
+  .flying-stars b { display: block; font-size: 21px; }
+  .flying-stars small { display: block; font-size: 11px; }
+
   @media (max-width: 640px) {
     header { padding: 8px; gap: 6px; }
     header h1 { font-size: 16px; margin-right: 4px; }
@@ -160,6 +198,7 @@
       <button id="btnMeasure">量向線</button>
       <button id="btnResetMeasure">重設</button>
     </span>
+    <button id="openFlyingStars" type="button" aria-haspopup="dialog" aria-controls="flyingStars">24山</button>
     <span id="info">尚未定位</span>
     <span id="measureInfo">尚未量向</span>
     <button id="collapseControls" title="收起控制列">收起 ▲</button>
@@ -180,6 +219,136 @@
     按 <b>量向線</b> 後拖曳兩端紅點旋轉十字線，讓它對齊建築物邊線；拖曳中心金點可移動整組量向線。
   </div>
 </div>
+
+<dialog id="flyingStars" aria-labelledby="flyingHeading">
+  <div class="flying-heading">
+    <h2 id="flyingHeading">二十四山玄空飛星</h2>
+    <form method="dialog"><button type="submit">關閉</button></form>
+  </div>
+  <p id="currentFlyingPeriod" class="flying-note"></p>
+  <div class="flying-controls">
+    <label>坐山 <select id="flyingSitting"></select></label>
+    <label>宅運 <select id="flyingPeriod"></select></label>
+    <button id="reverseFlyingDirection" type="button">坐向對調</button>
+    <button id="useMeasuredDirection" type="button" disabled>帶入量向</button>
+  </div>
+  <h3 id="flyingTitle"></h3>
+  <p id="flyingMessage" class="flying-note" role="status" hidden></p>
+  <button id="useStandardDirection" type="button" hidden>查這一山的正向盤</button>
+  <p id="flyingDetails" class="flying-note"></p>
+  <table id="flyingGrid">
+    <caption>上南下北 · 山星／向星／運星</caption>
+    <tbody id="flyingPalaces"></tbody>
+  </table>
+</dialog>
+
+<script>
+(() => {
+  const core = window.NaJiaCore;
+  const dialog = document.getElementById('flyingStars');
+  const sittingSelect = document.getElementById('flyingSitting');
+  const periodSelect = document.getElementById('flyingPeriod');
+  const measureButton = document.getElementById('useMeasuredDirection');
+  const standardButton = document.getElementById('useStandardDirection');
+  const title = document.getElementById('flyingTitle');
+  const message = document.getElementById('flyingMessage');
+  const details = document.getElementById('flyingDetails');
+  const grid = document.getElementById('flyingGrid');
+  const palaces = document.getElementById('flyingPalaces');
+  const gridRows = [
+    [['巽', '東南'], ['離', '南'], ['坤', '西南']],
+    [['震', '東'], ['中', '中宮'], ['兌', '西']],
+    [['艮', '東北'], ['坎', '北'], ['乾', '西北']]
+  ];
+  const period = core.flyingPeriod(core.chinaTimeFields(new Date()).year);
+  const chineseNumbers = '一二三四五六七八九';
+  let measuredFacing = null;
+
+  document.getElementById('currentFlyingPeriod').textContent =
+    `當前元運　${chineseNumbers[period.number - 1]}運（${period.firstYear}–${period.lastYear}）`;
+  for (const mountain of core.MOUNTAINS) {
+    sittingSelect.add(new Option(`${mountain.name}山 ${mountain.degrees}°`, mountain.name));
+  }
+  for (let number = 1; number <= 9; number++) {
+    periodSelect.add(new Option(`${chineseNumbers[number - 1]}運`, number));
+  }
+  sittingSelect.value = '艮';
+  periodSelect.value = period.number;
+
+  function describeFlight(flight) {
+    return `${flight.center} 入中 · ${flight.reference}${flight.forward ? '陽順飛' : '陰逆飛'}`;
+  }
+
+  function renderChart() {
+    const chart = core.flyingStarChart(Number(periodSelect.value), sittingSelect.value);
+    title.textContent = `${chart.sitting.name}山${chart.facing.name}向 · ${chineseNumbers[Number(periodSelect.value) - 1]}運`;
+    const measured = measuredFacing === null ? null : core.mountainAt(measuredFacing);
+    const showChart = !measured || measured.alignment === 'standard';
+    const bearing = measuredFacing?.toFixed(1);
+    message.hidden = !measured;
+    standardButton.hidden = showChart || measured.alignment === 'boundary';
+    if (measured) {
+      const alignmentText = {
+        boundary: '量向位於兩山分界，請重新確認角度。',
+        'off-center': '量向落在兼向範圍，本版提供正向下卦。',
+        standard: '正向下卦'
+      };
+      message.textContent = `量向 ${bearing}°（正北基準） · ${alignmentText[measured.alignment]}`;
+    }
+    grid.hidden = details.hidden = !showChart;
+    if (!showChart) return;
+
+    details.textContent =
+      `${chart.sitting.yuan} · 下卦｜山星 ${describeFlight(chart.mountain)}｜向星 ${describeFlight(chart.facingFlight)}`;
+    palaces.replaceChildren();
+    for (const row of gridRows) {
+      const tr = palaces.insertRow();
+      for (const [palace, direction] of row) {
+        const td = tr.insertCell();
+        const sitting = palace === chart.sitting.palace;
+        const facing = palace === chart.facing.palace;
+        td.classList.toggle('sitting', sitting);
+        td.classList.toggle('facing', facing);
+        const label = palace === '中' ? direction : `${direction}・${palace}`;
+        const role = sitting ? '（坐）' : facing ? '（向）' : '';
+        td.innerHTML = `<strong class="flying-palace">${label}${role}</strong>
+          <div class="flying-stars">
+            <span><small>山星</small><b>${chart.mountain.stars[palace]}</b></span>
+            <span><small>向星</small><b>${chart.facingFlight.stars[palace]}</b></span>
+            <span><small>運星</small><b>${chart.periodStars[palace]}</b></span>
+          </div>`;
+      }
+    }
+  }
+
+  function setMeasuredFacing(degrees) {
+    measuredFacing = degrees;
+    sittingSelect.value = core.mountainAt(degrees + 180).mountain.name;
+    renderChart();
+  }
+
+  document.getElementById('openFlyingStars').addEventListener('click', () => {
+    dialog.showModal();
+    renderChart();
+  });
+  function useStandardDirection() {
+    measuredFacing = null;
+    renderChart();
+  }
+  sittingSelect.addEventListener('change', useStandardDirection);
+  standardButton.addEventListener('click', useStandardDirection);
+  periodSelect.addEventListener('change', renderChart);
+  document.getElementById('reverseFlyingDirection').addEventListener('click', () => {
+    if (measuredFacing !== null) {
+      setMeasuredFacing((measuredFacing + 180) % 360);
+    } else {
+      sittingSelect.value = core.flyingStarChart(Number(periodSelect.value), sittingSelect.value).facing.name;
+      renderChart();
+    }
+  });
+  measureButton.addEventListener('click', () => setMeasuredFacing(Number(measureButton.dataset.degrees)));
+})();
+</script>
 
 <script>
 /* ---------- 1. 地圖 ---------- */
@@ -356,8 +525,7 @@ function locateCurrentPosition(silent = false) {
 
 /* ---------- 3. 二十四山羅盤 (SVG) ---------- */
 // 子=正北(0°)，順時針每山15°
-const MOUNTAINS = ['子','癸','丑','艮','寅','甲','卯','乙','辰','巽','巳','丙',
-                   '午','丁','未','坤','申','庚','酉','辛','戌','乾','亥','壬'];
+const MOUNTAINS = NaJiaCore.MOUNTAINS.map(mountain => mountain.name);
 // 八方(八卦)，每卦45°，坎=北
 const BAGUA = [['坎',0],['艮',45],['震',90],['巽',135],['離',180],['坤',225],['兌',270],['乾',315]];
 
@@ -601,8 +769,7 @@ function bearingDeg(from, to) {
 }
 
 function mountainFor(deg) {
-  const idx = Math.floor(normalizeDeg(deg + 7.5) / 15) % 24;
-  return MOUNTAINS[idx];
+  return NaJiaCore.mountainAt(deg).mountain.name;
 }
 
 function latLngFromPointAngle(center, angleDeg, pixelLength) {
@@ -699,6 +866,9 @@ function updateMeasureInfo(start, end) {
   const text = `向 ${facing.toFixed(1)}° ${mountainFor(facing)} ｜ 坐 ${sitting.toFixed(1)}° ${mountainFor(sitting)}`;
   document.getElementById('measureInfo').textContent = text;
   document.getElementById('collapsedMeasure').textContent = text;
+  const importButton = document.getElementById('useMeasuredDirection');
+  importButton.dataset.degrees = facing;
+  importButton.disabled = false;
 }
 
 function setMeasureMode(active) {
@@ -720,6 +890,9 @@ function clearMeasureLine() {
   measure.crossLine = null;
   document.getElementById('measureInfo').textContent = '尚未量向';
   document.getElementById('collapsedMeasure').textContent = '';
+  const importButton = document.getElementById('useMeasuredDirection');
+  importButton.disabled = true;
+  delete importButton.dataset.degrees;
 }
 
 /* ---------- 6. 事件 ---------- */
