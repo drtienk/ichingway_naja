@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#20243a">
+  <title>I-ChingWay · 24山玄空飛星</title>
+  <link rel="icon" href="icon-najia-180.png">
+  <link rel="apple-touch-icon" href="icon-najia-180.png">
+  <link rel="stylesheet" href="styles.css?v=20261220-37">
+  <style>
+    .flying-page { max-width: 800px; }
+    .flying-card { max-width: 620px; margin-inline: auto; padding: clamp(12px, 4vw, 24px); }
+    .flying-heading { margin: 0; font-size: clamp(22px, 5vw, 32px); }
+    .flying-note { margin: 5px 0 12px; color: var(--muted); font-size: 14px; }
+    .flying-controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+    .flying-controls label { display: grid; gap: 2px; font-weight: 700; }
+    .flying-controls select, .flying-controls button {
+      min-height: 42px; padding: 5px 8px; border: 1px solid #a48650; border-radius: 6px;
+      background: #fffdf8; color: var(--ink); font: inherit;
+    }
+    .flying-controls button { cursor: pointer; }
+    .flying-title { margin: 16px 0 3px; font-size: 20px; }
+    .flying-grid { table-layout: fixed; border-collapse: collapse; width: 100%; text-align: center; background: #fffdf9; }
+    .flying-grid caption { padding: 4px 0 7px; font-size: 13px; text-align: left; }
+    .flying-grid td { width: 33.33%; border: 1px solid #cfc1a5; padding: 8px 2px; }
+    .flying-grid .sitting { background: #e7edf8; }
+    .flying-grid .facing { background: #f5e6c4; }
+    .flying-palace { display: block; font-size: 13px; }
+    .flying-stars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 3px; }
+    .flying-stars b { display: block; font-size: clamp(21px, 5vw, 30px); line-height: 1.25; }
+    .flying-stars small { display: block; font-size: 11px; }
+  </style>
+  <script src="core.js?v=20261220-1"></script>
+</head>
+<body>
+  <main class="shell flying-page">
+    <header class="page-header">
+      <h1 class="wordmark">I-ChingWay</h1>
+    </header>
+    <nav class="app-tabs" aria-label="主要功能">
+      <a class="app-tab" href="index.html">裝卦</a>
+      <a class="app-tab" href="../易經股市應證.html">股市應證</a>
+      <a class="app-tab" href="calendar.html">萬年曆</a>
+      <a class="app-tab" href="life-hexagram.html">命卦</a>
+      <a class="app-tab" href="fengshui-compass.html">風水羅盤</a>
+      <a class="app-tab active" href="flying-stars.html" aria-current="page">24山</a>
+    </nav>
+    <section class="card flying-card" aria-labelledby="flyingHeading">
+      <h2 class="flying-heading" id="flyingHeading">24山玄空飛星</h2>
+      <p class="flying-note" id="currentFlyingPeriod"></p>
+      <div class="flying-controls">
+        <label>坐山 <select id="flyingSitting"></select></label>
+        <label>宅運 <select id="flyingPeriod"></select></label>
+        <button id="reverseFlyingDirection" type="button">坐向對調</button>
+      </div>
+      <h3 class="flying-title" id="flyingTitle"></h3>
+      <p class="flying-note" id="flyingDetails"></p>
+      <table class="flying-grid" id="flyingGrid" aria-labelledby="flyingTitle flyingCaption">
+        <caption id="flyingCaption">上南下北 · 山星／向星／運星</caption>
+        <tbody id="flyingPalaces"></tbody>
+      </table>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const core = window.NaJiaCore;
+      const sittingSelect = document.getElementById('flyingSitting');
+      const periodSelect = document.getElementById('flyingPeriod');
+      const title = document.getElementById('flyingTitle');
+      const details = document.getElementById('flyingDetails');
+      const palaces = document.getElementById('flyingPalaces');
+      const gridRows = [
+        [['巽', '東南'], ['離', '南'], ['坤', '西南']],
+        [['震', '東'], ['中', '中宮'], ['兌', '西']],
+        [['艮', '東北'], ['坎', '北'], ['乾', '西北']]
+      ];
+      const chineseNumbers = '一二三四五六七八九';
+      const period = core.flyingPeriod(core.chinaTimeFields(new Date()).year);
+      document.getElementById('currentFlyingPeriod').textContent =
+        `當前元運　${chineseNumbers[period.number - 1]}運（${period.firstYear}–${period.lastYear}）`;
+
+      for (const mountain of core.MOUNTAINS) {
+        sittingSelect.add(new Option(`${mountain.name}山 ${mountain.degrees}°`, mountain.name));
+      }
+      for (let number = 1; number <= 9; number++) {
+        periodSelect.add(new Option(`${chineseNumbers[number - 1]}運`, number));
+      }
+      sittingSelect.value = '艮';
+      periodSelect.value = period.number;
+
+      function describeFlight(flight) {
+        return `${flight.center} 入中 · ${flight.reference}${flight.forward ? '陽順飛' : '陰逆飛'}`;
+      }
+
+      function renderChart() {
+        const selectedPeriod = Number(periodSelect.value);
+        const chart = core.flyingStarChart(selectedPeriod, sittingSelect.value);
+        title.textContent = `${chart.sitting.name}山${chart.facing.name}向 · ${chineseNumbers[selectedPeriod - 1]}運`;
+        details.textContent =
+          `${chart.sitting.yuan} · 正向下卦｜山星 ${describeFlight(chart.mountain)}｜向星 ${describeFlight(chart.facingFlight)}`;
+        palaces.replaceChildren();
+        for (const row of gridRows) {
+          const tr = palaces.insertRow();
+          for (const [palace, direction] of row) {
+            const td = tr.insertCell();
+            const sitting = palace === chart.sitting.palace;
+            const facing = palace === chart.facing.palace;
+            td.classList.toggle('sitting', sitting);
+            td.classList.toggle('facing', facing);
+            const label = palace === '中' ? direction : `${direction}・${palace}`;
+            const role = sitting ? '（坐）' : facing ? '（向）' : '';
+            td.innerHTML = `<strong class="flying-palace">${label}${role}</strong>
+              <div class="flying-stars">
+                <span><small>山星</small><b>${chart.mountain.stars[palace]}</b></span>
+                <span><small>向星</small><b>${chart.facingFlight.stars[palace]}</b></span>
+                <span><small>運星</small><b>${chart.periodStars[palace]}</b></span>
+              </div>`;
+          }
+        }
+      }
+
+      sittingSelect.addEventListener('change', renderChart);
+      periodSelect.addEventListener('change', renderChart);
+      document.getElementById('reverseFlyingDirection').addEventListener('click', () => {
+        const index = sittingSelect.selectedIndex;
+        sittingSelect.selectedIndex = (index + 12) % core.MOUNTAINS.length;
+        renderChart();
+      });
+      renderChart();
+    })();
+  </script>
+</body>
+</html>
