@@ -19,13 +19,23 @@
     historySearchPlaceholder:'搜尋占事、卦名或日期',
     historySearchLabel:'搜尋占卦紀錄',
     historySearchCount:'找到 {shown} / {total} 筆紀錄',
-    historySearchEmpty:'找不到符合的紀錄'
+    historySearchEmpty:'找不到符合的紀錄',
+    historyManage:'紀錄管理',
+    historyManageWarning:'清除全部會永久移除此裝置的所有占卦紀錄。',
+    historyClear:'清除全部紀錄',
+    historyClearConfirm:'確定清除這台裝置上的全部 {count} 筆占卦紀錄嗎？此動作無法復原。',
+    historyDeleteConfirm:'確定刪除這筆占卦紀錄嗎？此動作無法復原。'
   });
   Object.assign(UI.en, {
     historySearchPlaceholder:'Search questions, hexagrams, or dates',
     historySearchLabel:'Search cast history',
     historySearchCount:'{shown} of {total} records',
-    historySearchEmpty:'No matching records'
+    historySearchEmpty:'No matching records',
+    historyManage:'Manage records',
+    historyManageWarning:'Clear All permanently removes every cast record on this device.',
+    historyClear:'Clear All Records',
+    historyClearConfirm:'Clear all {count} cast records on this device? This cannot be undone.',
+    historyDeleteConfirm:'Delete this cast record? This cannot be undone.'
   });
   const SIX_KIN_EN = {'父母':'Parents','兄弟':'Brothers','官鬼':'Officer/Ghost','妻財':'Wealth','子孫':'Offspring'};
   const SIX_KIN_SHORT = {'父母':'父','兄弟':'兄','官鬼':'官','妻財':'財','子孫':'孫'};
@@ -808,6 +818,7 @@
   document.getElementById('historyList').addEventListener('click', function (event) {
     const removeButton = event.target.closest('[data-history-delete]');
     if (removeButton) {
+      if (!window.confirm(ui('historyDeleteConfirm'))) return;
       const id = removeButton.dataset.historyDelete;
       storeHistory(loadHistory().filter(function (item) { return item.id !== id; }));
       renderHistory();
@@ -820,8 +831,10 @@
   });
   document.getElementById('historySearch').addEventListener('input', renderHistory);
   document.getElementById('historyClear').addEventListener('click', function () {
-    if (!window.confirm(ui('historyClearConfirm'))) return;
+    const count = loadHistory().length;
+    if (!count || !window.confirm(ui('historyClearConfirm').replace(/\{count\}/g, count))) return;
     storeHistory([]);
+    document.getElementById('historyManage').open = false;
     renderHistory();
   });
   applyLanguage();
