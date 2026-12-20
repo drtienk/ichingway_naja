@@ -132,7 +132,7 @@
 
 - GitHub repository：`https://github.com/drtienk/ichingway_naja`
 - GitHub Pages：`https://drtienk.github.io/ichingway_naja/`
-- 推送到 `main` 後，由 `.github/workflows/pages.yml` 自動發布靜態檔案；不在 OneDrive 本機產生 build 或 dist。
+- 推送到 `main` 後，由 `.github/workflows/pages.yml` 依序執行 build（上傳靜態網站 artifact）與 deploy（發布 Pages）；不在 OneDrive 本機產生 build 或 dist。
 
 ## 目前現況（2026-12-20）
 
@@ -144,6 +144,7 @@
 
 ## 2026-12-20 修改紀錄
 
+- 部署工作在 artifact 上傳成功後立即查詢時回傳 0 筆而失敗；將 `.github/workflows/pages.yml` 分為 build 與依賴 build 的 deploy 兩個 job，以待上傳完成再發布。
 - 2026-12-20：修改 `najia/fengshui-compass.html`、`najia/core.js`、`tests/najia-core.test.js`、`AGENTS.md`，新增「24山」按鈕與二十四山玄空飛星下卦九宮。既有核心測試與 24 山 × 9 運、艮山坤向九宮、五黃入中和兼向界線均通過。Chrome 驗證 375×667、375×812、768×1024 版面，以及換運、坐向對調、帶入量向和兼向切回正向。
 - 占卦紀錄加入本機即時搜尋，可依占事、中英文卦名、上下卦與日期篩選；提供搜尋結果數量及無結果提示。更新 `najia/app.js`、`najia/index.html`、`najia/styles.css`，其餘功能不變。
 
