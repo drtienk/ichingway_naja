@@ -418,6 +418,10 @@ html[data-lang="bi"] .language-switch button { padding-inline:8px; }
 .history-clear { min-height:34px; padding:5px 12px; color:var(--red); background:#f7f3e9; border:1px solid var(--line); border-radius:8px; cursor:pointer; font-size:13px; font-weight:800; }
 .history-clear:hover { color:#fff; background:var(--red); border-color:var(--red); }
 .history-note { margin:6px 0 12px; color:var(--muted); font-size:12px; line-height:1.5; }
+.history-search { box-sizing:border-box; width:100%; min-height:42px; margin:0 0 10px; padding:8px 12px; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:9px; font:inherit; font-size:16px; }
+.history-search:focus-visible { outline:3px solid rgba(49,95,136,.4); outline-offset:2px; }
+.history-search-status { margin:0 0 10px; color:var(--muted); font-size:13px; line-height:1.4; }
+.history-search-status[hidden] { display:none; }
 .history-list { display:flex; flex-direction:column; gap:8px; margin:0; padding:0; list-style:none; }
 .history-item { display:flex; align-items:stretch; gap:6px; }
 .history-open { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; padding:10px 12px; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:10px; cursor:pointer; text-align:left; }
@@ -436,6 +440,8 @@ html[data-lang="bi"] .language-switch button { padding-inline:8px; }
   .history-head h2 { font-size:15px; }
   .history-clear { min-height:30px; padding:3px 9px; font-size:11px; }
   .history-note { margin:4px 0 8px; font-size:11px; }
+  .history-search { min-height:40px; margin-bottom:8px; }
+  .history-search-status { margin-bottom:8px; }
   .history-list { gap:6px; }
   .history-open { padding:8px 9px; border-radius:8px; }
   .history-matter { font-size:14px; }

@@ -8,7 +8,7 @@
   <title>京房納甲裝卦</title>
   <link rel="apple-touch-icon" sizes="180x180" href="icon-najia-180.png?v=20260815-1">
   <link rel="icon" type="image/png" sizes="180x180" href="icon-najia-180.png?v=20260815-1">
-  <link rel="stylesheet" href="styles.css?v=20261015-31">
+  <link rel="stylesheet" href="styles.css?v=20261220-35">
 </head>
 <body>
   <main class="shell">
@@ -88,6 +88,8 @@
         <button class="history-clear" id="historyClear" type="button" data-i18n="historyClear">清除全部</button>
       </div>
       <p class="history-note" data-i18n="historyNote">只保存在這台裝置的瀏覽器，最多 1000 筆。點一下可重新載入該次卦盤。</p>
+      <input class="history-search" id="historySearch" type="search" maxlength="120" autocomplete="off" aria-controls="historyList" data-i18n-placeholder="historySearchPlaceholder" data-i18n-aria-label="historySearchLabel" placeholder="搜尋占事、卦名或日期" aria-label="搜尋占卦紀錄">
+      <p class="history-search-status" id="historySearchStatus" role="status" aria-live="polite" hidden></p>
       <ul class="history-list" id="historyList"></ul>
     </section>
 
@@ -96,6 +98,6 @@
     </footer>
   </main>
   <script src="core.js?v=20260827-3"></script>
-  <script src="app.js?v=20261124-28"></script>
+  <script src="app.js?v=20261220-29"></script>
 </body>
 </html>
