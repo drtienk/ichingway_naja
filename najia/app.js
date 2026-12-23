@@ -28,11 +28,11 @@
   });
   Object.assign(UI.zh, {
     historyBackupTitle:'保存占卦紀錄',
-    historyBackupNote:'新增占卦後，請重新備份到「檔案」→「我的 iPhone」。刪除桌面捷徑前也要備份；重新加入後，選取同一個檔案即可恢復。',
+    historyBackupNote:'備份檔固定叫 I-ChingWay-占卦紀錄.json。新增占卦後請再備份，存到「檔案」→「我的 iPhone」同一資料夾；若詢問同名檔，請選「取代」。',
     historyExport:'備份到 iPhone 檔案',
     historyImport:'從檔案恢復紀錄',
     historyBackupEmpty:'目前沒有可備份的占卦紀錄。',
-    historyBackupShare:'請在分享選單選擇「儲存到檔案」，並選「我的 iPhone」。',
+    historyBackupShare:'請選「儲存到檔案」→「我的 iPhone」；若詢問同名檔，請選「取代」。',
     historyBackupDownloaded:'備份檔已下載；請確認檔案已存到 iPhone「檔案」。',
     historyBackupError:'備份失敗，請再試一次。',
     historyImportInvalid:'這不是有效的 I-ChingWay 占卦備份檔。',
@@ -43,11 +43,11 @@
   });
   Object.assign(UI.en, {
     historyBackupTitle:'Keep Your Cast History',
-    historyBackupNote:'After adding casts, save a new backup to Files → On My iPhone. Back up again before removing the Home Screen icon. After adding it again, select that file to restore.',
+    historyBackupNote:'The backup is always named I-ChingWay-占卦紀錄.json. Back up again after new casts, save to the same folder in Files → On My iPhone, and choose Replace if asked.',
     historyExport:'Save Backup to Files',
     historyImport:'Restore from File',
     historyBackupEmpty:'There are no cast records to back up.',
-    historyBackupShare:'Choose Save to Files, then On My iPhone.',
+    historyBackupShare:'Choose Save to Files → On My iPhone, then Replace if asked.',
     historyBackupDownloaded:'Backup downloaded. Check that it is saved in Files on your iPhone.',
     historyBackupError:'Could not create the backup. Please try again.',
     historyImportInvalid:'This is not a valid I-ChingWay cast backup file.',
@@ -688,7 +688,7 @@
     const records = loadHistory();
     if (!records.length) return backupStatus(ui('historyBackupEmpty'));
     const payload = {app:'I-ChingWay Najia', version:1, exportedAt:new Date().toISOString(), records:records};
-    const filename = 'I-ChingWay-占卦紀錄-' + new Date().toISOString().slice(0, 10) + '.json';
+    const filename = 'I-ChingWay-占卦紀錄.json';
     const file = new File([JSON.stringify(payload, null, 2)], filename, {type:'application/json'});
     if (navigator.share && navigator.canShare && navigator.canShare({files:[file]})) {
       backupStatus(ui('historyBackupShare'));
