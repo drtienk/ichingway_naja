@@ -439,6 +439,17 @@ html[data-lang="bi"] .language-switch button { padding-inline:8px; }
 .history-delete:hover { color:#fff; background:var(--red); border-color:var(--red); }
 .history-open:focus-visible,.history-delete:focus-visible,.history-clear:focus-visible,.history-manage summary:focus-visible { outline:3px solid rgba(49,95,136,.4); outline-offset:2px; }
 
+.history-backup { border-top:4px solid var(--gold); }
+.history-backup h2 { margin:0 0 6px; font-size:19px; }
+.history-backup p { margin:0 0 12px; color:var(--muted); font-size:13px; line-height:1.5; }
+.history-backup-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.history-backup-actions button { flex:1 1 190px; min-height:44px; padding:8px 12px; border:1px solid var(--ink); border-radius:9px; color:var(--ink); background:#fff; font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+.history-backup-actions button:first-child { color:#fff; background:var(--ink); }
+.history-backup-actions button:disabled { opacity:.45; cursor:not-allowed; }
+.history-backup-actions button:focus-visible { outline:3px solid rgba(49,95,136,.4); outline-offset:2px; }
+.history-backup .history-backup-status { margin:10px 0 0; color:var(--red); }
+.history-backup-status[hidden] { display:none; }
+
 @media (max-width:480px) {
   .history-card { margin:5px 0; }
   .history-head h2 { font-size:15px; }

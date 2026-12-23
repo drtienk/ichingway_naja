@@ -26,6 +26,36 @@
     historyClearConfirm:'確定清除這台裝置上的全部 {count} 筆占卦紀錄嗎？此動作無法復原。',
     historyDeleteConfirm:'確定刪除這筆占卦紀錄嗎？此動作無法復原。'
   });
+  Object.assign(UI.zh, {
+    historyBackupTitle:'保存占卦紀錄',
+    historyBackupNote:'新增占卦後，請重新備份到「檔案」→「我的 iPhone」。刪除桌面捷徑前也要備份；重新加入後，選取同一個檔案即可恢復。',
+    historyExport:'備份到 iPhone 檔案',
+    historyImport:'從檔案恢復紀錄',
+    historyBackupEmpty:'目前沒有可備份的占卦紀錄。',
+    historyBackupShare:'請在分享選單選擇「儲存到檔案」，並選「我的 iPhone」。',
+    historyBackupDownloaded:'備份檔已下載；請確認檔案已存到 iPhone「檔案」。',
+    historyBackupError:'備份失敗，請再試一次。',
+    historyImportInvalid:'這不是有效的 I-ChingWay 占卦備份檔。',
+    historyImportLarge:'檔案太大，無法匯入。',
+    historyImportConfirm:'將備份的 {count} 筆紀錄加入目前的紀錄？相同紀錄不會重複，最多保留 1000 筆。',
+    historyImportDone:'已恢復 {count} 筆紀錄。',
+    historyImportError:'無法儲存紀錄，請檢查 iPhone 儲存空間。'
+  });
+  Object.assign(UI.en, {
+    historyBackupTitle:'Keep Your Cast History',
+    historyBackupNote:'After adding casts, save a new backup to Files → On My iPhone. Back up again before removing the Home Screen icon. After adding it again, select that file to restore.',
+    historyExport:'Save Backup to Files',
+    historyImport:'Restore from File',
+    historyBackupEmpty:'There are no cast records to back up.',
+    historyBackupShare:'Choose Save to Files, then On My iPhone.',
+    historyBackupDownloaded:'Backup downloaded. Check that it is saved in Files on your iPhone.',
+    historyBackupError:'Could not create the backup. Please try again.',
+    historyImportInvalid:'This is not a valid I-ChingWay cast backup file.',
+    historyImportLarge:'This file is too large to import.',
+    historyImportConfirm:'Add {count} records from this backup? Matching records will not be duplicated. Up to 1000 records are kept.',
+    historyImportDone:'Restored {count} records.',
+    historyImportError:'Could not save the records. Check your iPhone storage.'
+  });
   Object.assign(UI.en, {
     historySearchPlaceholder:'Search questions, hexagrams, or dates',
     historySearchLabel:'Search cast history',
@@ -638,11 +668,72 @@
   }
 
   function storeHistory(list) {
-    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, HISTORY_LIMIT))); } catch (error) {}
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, HISTORY_LIMIT)));
+      return true;
+    } catch (error) { return false; }
   }
 
   function historySignature(record) {
     return [record.upper, record.lower, record.moving.join(','), record.dateValue, record.matter].join('|');
+  }
+
+  function backupStatus(message) {
+    const status = document.getElementById('historyBackupStatus');
+    status.textContent = message;
+    status.hidden = !message;
+  }
+
+  async function exportHistory() {
+    const records = loadHistory();
+    if (!records.length) return backupStatus(ui('historyBackupEmpty'));
+    const payload = {app:'I-ChingWay Najia', version:1, exportedAt:new Date().toISOString(), records:records};
+    const filename = 'I-ChingWay-占卦紀錄-' + new Date().toISOString().slice(0, 10) + '.json';
+    const file = new File([JSON.stringify(payload, null, 2)], filename, {type:'application/json'});
+    if (navigator.share && navigator.canShare && navigator.canShare({files:[file]})) {
+      backupStatus(ui('historyBackupShare'));
+      try { await navigator.share({files:[file], title:filename}); }
+      catch (error) {
+        if (error.name !== 'AbortError') backupStatus(ui('historyBackupError'));
+      }
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    backupStatus(ui('historyBackupDownloaded'));
+  }
+
+  async function importHistory(file) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) return backupStatus(ui('historyImportLarge'));
+    let parsed;
+    try { parsed = JSON.parse(await file.text()); }
+    catch (error) { return backupStatus(ui('historyImportInvalid')); }
+    if (!parsed || parsed.app !== 'I-ChingWay Najia' || parsed.version !== 1 ||
+        !Array.isArray(parsed.records) || parsed.records.length > HISTORY_LIMIT) {
+      return backupStatus(ui('historyImportInvalid'));
+    }
+    const imported = parsed.records.map(normalizeRecord);
+    if (imported.some(function (record) { return !record; })) return backupStatus(ui('historyImportInvalid'));
+    if (!window.confirm(ui('historyImportConfirm').replace(/\{count\}/g, imported.length))) return;
+    const bySignature = new Map();
+    loadHistory().concat(imported).forEach(function (record) {
+      const signature = historySignature(record);
+      const previous = bySignature.get(signature);
+      if (!previous || record.savedAt > previous.savedAt) bySignature.set(signature, record);
+    });
+    const merged = Array.from(bySignature.values()).sort(function (a, b) {
+      return b.savedAt.localeCompare(a.savedAt);
+    }).slice(0, HISTORY_LIMIT);
+    if (!storeHistory(merged)) return backupStatus(ui('historyImportError'));
+    renderHistory();
+    backupStatus(ui('historyImportDone').replace(/\{count\}/g, imported.length));
   }
 
   function rememberCast(result, dateValue, matter) {
@@ -698,6 +789,7 @@
     const status = document.getElementById('historySearchStatus');
     if (!card || !list || !search || !status) return;
     const records = loadHistory();
+    document.getElementById('historyExport').disabled = !records.length;
     if (!records.length) {
       list.innerHTML = '';
       status.hidden = true;
@@ -830,6 +922,17 @@
     if (record) applyHistoryRecord(record);
   });
   document.getElementById('historySearch').addEventListener('input', renderHistory);
+  document.getElementById('historyExport').addEventListener('click', function () {
+    exportHistory().catch(function () { backupStatus(ui('historyBackupError')); });
+  });
+  document.getElementById('historyImport').addEventListener('click', function () {
+    document.getElementById('historyImportFile').click();
+  });
+  document.getElementById('historyImportFile').addEventListener('change', function (event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    importHistory(file).catch(function () { backupStatus(ui('historyImportInvalid')); });
+  });
   document.getElementById('historyClear').addEventListener('click', function () {
     const count = loadHistory().length;
     if (!count || !window.confirm(ui('historyClearConfirm').replace(/\{count\}/g, count))) return;

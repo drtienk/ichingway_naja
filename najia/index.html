@@ -8,7 +8,7 @@
   <title>京房納甲裝卦</title>
   <link rel="apple-touch-icon" sizes="180x180" href="icon-najia-180.png?v=20260815-1">
   <link rel="icon" type="image/png" sizes="180x180" href="icon-najia-180.png?v=20260815-1">
-  <link rel="stylesheet" href="styles.css?v=20261220-37">
+  <link rel="stylesheet" href="styles.css?v=20261220-38">
 </head>
 <body>
   <main class="shell">
@@ -100,11 +100,22 @@
       <ul class="history-list" id="historyList"></ul>
     </section>
 
+    <section class="card history-backup" aria-labelledby="history-backup-heading">
+      <h2 id="history-backup-heading" data-i18n="historyBackupTitle">保存占卦紀錄</h2>
+      <p data-i18n="historyBackupNote">新增占卦後，請重新備份到「檔案」→「我的 iPhone」。刪除桌面捷徑前也要備份；重新加入後，選取同一個檔案即可恢復。</p>
+      <div class="history-backup-actions">
+        <button id="historyExport" type="button" data-i18n="historyExport">備份到 iPhone 檔案</button>
+        <button id="historyImport" type="button" data-i18n="historyImport">從檔案恢復紀錄</button>
+      </div>
+      <input id="historyImportFile" type="file" accept=".json,application/json" hidden>
+      <p id="historyBackupStatus" class="history-backup-status" role="status" aria-live="polite" hidden></p>
+    </section>
+
     <footer>
       <p data-i18n="footer">干支與卦盤日期均以中原標準時間（UTC+8）推算；本工具不連線、不抓股價。</p>
     </footer>
   </main>
   <script src="core.js?v=20260827-3"></script>
-  <script src="app.js?v=20261220-31"></script>
+  <script src="app.js?v=20261220-32"></script>
 </body>
 </html>
