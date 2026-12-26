@@ -27,10 +27,11 @@
     .flying-grid .sitting { background: #e7edf8; }
     .flying-grid .facing { background: #f5e6c4; }
     .flying-palace { display: block; font-size: 13px; }
-    .flying-stars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 3px; }
+    .flying-stars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 3px; }
     .flying-stars b { display: block; font-size: clamp(21px, 5vw, 30px); line-height: 1.25; }
     .mountain-symbol { margin-left: .08em; font-size: .55em; }
     .flying-stars small { display: block; font-size: 11px; }
+    .period-center { display: block; margin-top: 4px; color: var(--red); font-size: 12px; font-weight: 700; }
   </style>
   <script src="core.js?v=20261220-1"></script>
 </head>
@@ -58,7 +59,7 @@
       <h3 class="flying-title" id="flyingTitle"></h3>
       <p class="flying-note" id="flyingDetails"></p>
       <table class="flying-grid" id="flyingGrid" aria-labelledby="flyingTitle flyingCaption">
-        <caption id="flyingCaption">上南下北 · 山星／向星</caption>
+        <caption id="flyingCaption">上南下北 · 山星／向星／運盤</caption>
         <tbody id="flyingPalaces"></tbody>
       </table>
     </section>
@@ -115,7 +116,9 @@
               <div class="flying-stars">
                 <span><small>山星</small><b>${chart.mountain.stars[palace]}<span class="mountain-symbol" aria-label="坐山">▲</span></b></span>
                 <span><small>向星</small><b>${chart.facingFlight.stars[palace]}</b></span>
-              </div>`;
+                <span><small>運盤</small><b>${chart.periodStars[palace]}</b></span>
+              </div>
+              ${palace === '中' ? `<small class="period-center">${selectedPeriod}入中宮</small>` : ''}`;
           }
         }
       }
