@@ -53,9 +53,9 @@
       <h2 class="flying-heading" id="flyingHeading">24山玄空挨星</h2>
       <p class="flying-note" id="currentFlyingPeriod"></p>
       <div class="flying-controls">
-        <label>坐山 <select id="flyingSitting"></select></label>
+        <label>山 <select id="flyingSitting"></select></label>
         <label>宅運 <select id="flyingPeriod"></select></label>
-        <button id="reverseFlyingDirection" type="button">坐向對調</button>
+        <button id="reverseFlyingDirection" type="button">山向對調</button>
       </div>
       <h3 class="flying-title" id="flyingTitle"></h3>
       <p class="flying-note" id="flyingDetails"></p>
@@ -112,11 +112,11 @@
             td.classList.toggle('sitting', sitting);
             td.classList.toggle('facing', facing);
             const label = palace === '中' ? direction : `${direction}・${palace}`;
-            const role = sitting ? '（坐）' : facing ? '（向）' : '';
+            const role = sitting ? '（山）' : facing ? '（向）' : '';
             td.innerHTML = `<strong class="flying-palace">${label}${role}</strong>
               <span class="period-star" aria-label="運盤${chineseNumbers[chart.periodStars[palace] - 1]}">${chineseNumbers[chart.periodStars[palace] - 1]}</span>
               <div class="flying-stars">
-                <span><small>山星</small><b>${chart.mountain.stars[palace]}<span class="mountain-symbol" aria-label="坐山">▲</span></b></span>
+                <span><small>山星</small><b>${chart.mountain.stars[palace]}<span class="mountain-symbol" aria-label="山">▲</span></b></span>
                 <span><small>向星</small><b>${chart.facingFlight.stars[palace]}</b></span>
               </div>
               ${palace === '中' ? `<small class="period-center">${chineseNumbers[selectedPeriod - 1]}入中宮</small>` : ''}`;
