@@ -147,6 +147,8 @@
 
 ## 修改紀錄
 
+- 2026-12-26：更新 `najia/flying-stars.html` 與 `AGENTS.md`，九宮每格的山星數字後加上「▲」坐山標記。已核對標記位置、HTML 與 JavaScript 語法，核心測試通過。
+
 - 2026-12-22：將 najia/flying-stars.html 的頁面與分頁標題更正為「24山玄空挨星」，同步更新專案說明。已核對兩處標題。
 
 - 2026-12-20：更新 `najia/flying-stars.html` 與 `AGENTS.md`，九宮每格改為山星與向星兩欄。已核對九宮渲染及 24 山 × 9 運排盤測試。
