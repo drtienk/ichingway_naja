@@ -33,6 +33,24 @@
     .flying-stars small { display: block; font-size: 11px; }
     .period-star { display: block; margin: 4px 0; font-size: 22px; font-weight: 700; color: var(--gold); }
     .period-center { display: block; margin-top: 4px; color: var(--red); font-size: 12px; font-weight: 700; }
+    .place-form { display: grid; gap: 12px; margin-top: 20px; }
+    .place-form label { display: grid; gap: 4px; font-weight: 700; }
+    .place-form input, .place-form textarea, .place-search {
+      box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 10px;
+      border: 1px solid #a48650; border-radius: 6px; background: #fffdf8; color: var(--ink); font: inherit;
+    }
+    .place-form textarea { resize: vertical; }
+    .place-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .place-actions button, .place-list button { min-height: 44px; padding: 8px 12px; font: inherit; cursor: pointer; }
+    .place-list { list-style: none; padding: 0; }
+    .place-list li { border-bottom: 1px solid #cfc1a5; padding: 12px 0; }
+    .place-open { display: grid; gap: 5px; width: 100%; text-align: left; background: #fffdf8; border: 1px solid #cfc1a5; border-radius: 6px; color: var(--ink); }
+    .place-open strong { font-size: 18px; }
+    .place-open span, .place-open small, .place-status, .place-editing { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .place-editing { color: var(--red); font-weight: 700; }
+    .place-open small { color: var(--muted); }
+    .place-list .place-delete { margin-top: 6px; }
+    .place-records h2 { margin-top: 0; }
   </style>
   <script src="core.js?v=20261220-1"></script>
 </head>
@@ -63,6 +81,35 @@
         <caption id="flyingCaption">上南下北 · 上方國字為運盤，下方為山星／向星</caption>
         <tbody id="flyingPalaces"></tbody>
       </table>
+      <form class="place-form" id="placeForm">
+        <p class="place-editing" id="placeEditing">新增地點紀錄</p>
+        <label>地點名稱（必填）<input id="placeName" maxlength="120" required placeholder="例如：政治大學" autocomplete="off"></label>
+        <label>地址<input id="placeAddress" maxlength="500" placeholder="輸入地址或位置描述" autocomplete="off"></label>
+        <label>備註<textarea id="placeNotes" maxlength="2000" rows="3" placeholder="例如：量測位置、建築名稱、現場觀察"></textarea></label>
+        <div class="place-actions">
+          <button id="placeSave" type="submit">儲存地點紀錄</button>
+          <button id="placeNew" type="button">新增另一筆</button>
+        </div>
+      </form>
+      <p class="place-status" id="placeStatus" role="status" aria-live="polite"></p>
+    </section>
+    <section class="card flying-card place-records" aria-labelledby="placeHistoryHeading">
+      <h2 id="placeHistoryHeading">24山地點紀錄</h2>
+      <p class="flying-note">只保存在這台裝置的瀏覽器，最多 1000 筆。點選紀錄可還原地點、山向、宅運及九宮盤；修改後請按「更新這筆紀錄」。</p>
+      <input class="place-search" id="placeSearch" type="search" maxlength="120" placeholder="搜尋名稱、地址、山向、宅運或備註" aria-label="搜尋24山地點紀錄" aria-controls="placeList">
+      <p id="placeCount" role="status" aria-live="polite"></p>
+      <ul class="place-list" id="placeList"></ul>
+      <details>
+        <summary>備份與紀錄管理</summary>
+        <p class="flying-note">換裝置、換瀏覽器或清除瀏覽資料前，請先備份。iPhone 請在分享選單選「儲存到檔案」，之後可從檔案恢復；紀錄不會自動同步。</p>
+        <div class="place-actions">
+          <button id="placeExport" type="button">備份到檔案</button>
+          <button id="placeImport" type="button">從檔案恢復紀錄</button>
+          <button id="placeClear" type="button">清除全部紀錄</button>
+        </div>
+        <input id="placeImportFile" type="file" accept=".json,application/json" hidden>
+      </details>
+      <p class="place-status" id="placeBackupStatus" role="status" aria-live="polite"></p>
     </section>
   </main>
   <script>
@@ -131,7 +178,210 @@
         sittingSelect.selectedIndex = (index + 12) % core.MOUNTAINS.length;
         renderChart();
       });
+      const historyKey = 'najia_flying_stars_history';
+      const historyLimit = 1000;
+      const byId = id => document.getElementById(id);
+      const nameInput = byId('placeName');
+      const addressInput = byId('placeAddress');
+      const notesInput = byId('placeNotes');
+      let editingId = null;
+      let storageFault = false;
+      const status = message => { byId('placeStatus').textContent = message; };
+      const backupStatus = message => { byId('placeBackupStatus').textContent = message; };
+
+      function validRecord(item) {
+        return item && typeof item === 'object' &&
+          typeof item.id === 'string' && /^[a-zA-Z0-9-]{1,100}$/.test(item.id) &&
+          typeof item.name === 'string' && item.name.trim().length > 0 && item.name.length <= 120 &&
+          typeof item.address === 'string' && item.address.length <= 500 &&
+          typeof item.notes === 'string' && item.notes.length <= 2000 &&
+          core.MOUNTAINS.some(mountain => mountain.name === item.sitting) &&
+          Number.isInteger(item.period) && item.period >= 1 && item.period <= 9 &&
+          typeof item.savedAt === 'string' && Number.isFinite(Date.parse(item.savedAt));
+      }
+      function readRecords() {
+        try {
+          const raw = localStorage.getItem(historyKey);
+          const data = raw === null ? [] : JSON.parse(raw);
+          if (!Array.isArray(data)) throw new Error('Invalid history');
+          storageFault = false;
+          return data.filter(validRecord).slice(0, historyLimit);
+        } catch (error) {
+          storageFault = true;
+          status('無法讀取本機紀錄，請確認瀏覽器允許本機儲存；目前不會覆寫原資料。');
+          return [];
+        }
+      }
+      function writeRecords(records) {
+        if (storageFault) {
+          status('本機紀錄目前無法讀取，未儲存變更。請先檢查瀏覽器的本機儲存設定。');
+          return false;
+        }
+        try {
+          localStorage.setItem(historyKey, JSON.stringify(records));
+          return true;
+        } catch (error) {
+          status('儲存失敗，原有紀錄未變更。請檢查瀏覽器設定或儲存空間。');
+          return false;
+        }
+      }
+      function setEditing(record) {
+        editingId = record ? record.id : null;
+        byId('placeEditing').textContent = record ? `正在編輯：${record.name}` : '新增地點紀錄';
+        byId('placeSave').textContent = record ? '更新這筆紀錄' : '儲存地點紀錄';
+      }
+      function chartLabel(record) {
+        const chart = core.flyingStarChart(record.period, record.sitting);
+        return `${chart.sitting.name}山${chart.facing.name}向 · ${chineseNumbers[record.period - 1]}運`;
+      }
+      function renderRecords() {
+        const records = readRecords();
+        const query = byId('placeSearch').value.trim().toLocaleLowerCase();
+        const filtered = records.filter(record =>
+          [record.name, record.address, record.notes, chartLabel(record), `${record.period}運`]
+            .join(' ').toLocaleLowerCase().includes(query));
+        byId('placeCount').textContent = records.length
+          ? (filtered.length ? `顯示 ${filtered.length} / ${records.length} 筆` : `找不到符合的紀錄（共 ${records.length} 筆）`)
+          : (storageFault ? '暫時無法讀取紀錄。' : '尚未儲存地點紀錄。');
+        byId('placeExport').disabled = !records.length;
+        byId('placeClear').disabled = !records.length;
+        const list = byId('placeList');
+        list.replaceChildren();
+        for (const record of filtered) {
+          const li = document.createElement('li');
+          const open = document.createElement('button');
+          open.type = 'button';
+          open.className = 'place-open';
+          for (const [tag, text] of [['strong', record.name], ['span', chartLabel(record)],
+            ['span', record.address], ['small', record.notes],
+            ['small', `儲存時間：${new Date(record.savedAt).toLocaleString('zh-TW')}`]]) {
+            if (!text) continue;
+            const element = document.createElement(tag);
+            element.textContent = text;
+            open.append(element);
+          }
+          open.addEventListener('click', () => {
+            nameInput.value = record.name;
+            addressInput.value = record.address;
+            notesInput.value = record.notes;
+            sittingSelect.value = record.sitting;
+            periodSelect.value = record.period;
+            setEditing(record);
+            renderChart();
+            status(`已載入「${record.name}」。修改後請按「更新這筆紀錄」。`);
+            byId('flyingHeading').scrollIntoView({ block: 'start' });
+          });
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'place-delete';
+          remove.textContent = '刪除';
+          remove.setAttribute('aria-label', `刪除 ${record.name}`);
+          remove.addEventListener('click', () => {
+            if (!window.confirm(`確定刪除「${record.name}」這筆紀錄？此動作無法復原。`)) return;
+            const next = readRecords().filter(item => item.id !== record.id);
+            if (!writeRecords(next)) return;
+            if (editingId === record.id) setEditing(null);
+            renderRecords();
+            status(`已刪除「${record.name}」。`);
+          });
+          li.append(open, remove);
+          list.append(li);
+        }
+      }
+      byId('placeForm').addEventListener('submit', event => {
+        event.preventDefault();
+        if (!nameInput.value.trim()) { status('請填寫地點名稱。'); nameInput.focus(); return; }
+        const records = readRecords();
+        if (editingId && !records.some(record => record.id === editingId)) {
+          status('這筆紀錄已被移除，請按「新增另一筆」後重新儲存。'); return;
+        }
+        if (!editingId && records.length >= historyLimit) {
+          status('已達 1000 筆上限，請先備份並刪除不需要的紀錄，再新增。'); return;
+        }
+        const record = {
+          id: editingId || (window.crypto && typeof window.crypto.randomUUID === 'function'
+            ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`),
+          name: nameInput.value.trim(), address: addressInput.value.trim(), notes: notesInput.value.trim(),
+          sitting: sittingSelect.value, period: Number(periodSelect.value), savedAt: new Date().toISOString()
+        };
+        const updating = Boolean(editingId);
+        if (!writeRecords([record, ...records.filter(item => item.id !== record.id)])) return;
+        setEditing(record);
+        renderRecords();
+        status(`已${updating ? '更新' : '儲存'}「${record.name}」：${chartLabel(record)}。`);
+      });
+      byId('placeNew').addEventListener('click', () => {
+        byId('placeForm').reset();
+        sittingSelect.value = '艮';
+        periodSelect.value = period.number;
+        setEditing(null);
+        renderChart();
+        status('已切換為新增紀錄，原有紀錄仍保留。');
+        nameInput.focus();
+      });
+      byId('placeSearch').addEventListener('input', renderRecords);
+      byId('placeClear').addEventListener('click', () => {
+        const records = readRecords();
+        if (!records.length || !window.confirm(`確定清除全部 ${records.length} 筆24山地點紀錄？此動作無法復原。`)) return;
+        if (!writeRecords([])) return;
+        setEditing(null);
+        renderRecords();
+        status('已清除全部24山地點紀錄。');
+      });
+      byId('placeExport').addEventListener('click', async () => {
+        const records = readRecords();
+        if (!records.length) { backupStatus('目前沒有可備份的紀錄。'); return; }
+        const filename = 'I-ChingWay-24山地點紀錄.json';
+        const data = JSON.stringify({ format: 'ichingway-flying-stars', version: 1, records }, null, 2);
+        const file = new File([data], filename, { type: 'application/json' });
+        try {
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: '24山地點紀錄備份' });
+            backupStatus('請確認已選「儲存到檔案」完成保存；若詢問同名檔，請選「取代」。');
+          } else {
+            const url = URL.createObjectURL(file);
+            const link = document.createElement('a');
+            link.href = url; link.download = filename;
+            document.body.append(link); link.click(); link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            backupStatus('已提供備份下載，請確認檔案已保存。');
+          }
+        } catch (error) {
+          backupStatus(error.name === 'AbortError' ? '已取消備份。' : '備份失敗，請再試一次。');
+        }
+      });
+      byId('placeImport').addEventListener('click', () => byId('placeImportFile').click());
+      byId('placeImportFile').addEventListener('change', async event => {
+        const file = event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        try {
+          if (file.size > 10 * 1024 * 1024) throw new Error('檔案超過 10 MB，無法匯入。');
+          const data = JSON.parse(await file.text());
+          if (!data || data.format !== 'ichingway-flying-stars' || data.version !== 1 ||
+              !Array.isArray(data.records) || !data.records.length || data.records.length > historyLimit ||
+              !data.records.every(validRecord) || new Set(data.records.map(item => item.id)).size !== data.records.length) {
+            throw new Error('這不是有效的24山地點紀錄備份，原有紀錄未變更。');
+          }
+          const records = readRecords();
+          const merged = new Map(records.map(record => [record.id, record]));
+          for (const record of data.records) {
+            const old = merged.get(record.id);
+            if (!old || Date.parse(record.savedAt) > Date.parse(old.savedAt)) merged.set(record.id, record);
+          }
+          if (merged.size > historyLimit) throw new Error('合併後超過 1000 筆，請先整理紀錄再匯入；原有紀錄未變更。');
+          if (!window.confirm(`將備份的 ${data.records.length} 筆加入本機紀錄？同一筆紀錄保留較新版本，合併後共 ${merged.size} 筆。`)) return;
+          const next = [...merged.values()].sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt));
+          if (!writeRecords(next)) { backupStatus('匯入未完成，無法寫入本機儲存。'); return; }
+          setEditing(null);
+          renderRecords();
+          backupStatus(`已恢復紀錄，目前共 ${next.length} 筆。`);
+        } catch (error) {
+          backupStatus(error instanceof SyntaxError ? '檔案格式錯誤，原有紀錄未變更。' : error.message);
+        }
+      });
       renderChart();
+      renderRecords();
     })();
   </script>
 </body>
